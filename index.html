@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Puzzle Game</title>
+
+<style>
+body{
+  margin:0;height:100vh;display:flex;justify-content:center;align-items:center;
+  background:#0b1020;color:#fff;font-family:Arial;
+}
+.container{
+  width:380px;max-width:95vw;padding:18px;border-radius:14px;
+  background:#0f1724;text-align:center;
+}
+.name{
+  font-size:28px;font-weight:900;
+  background:linear-gradient(90deg,#facc15,#06b6d4);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.devby{font-size:12px;opacity:.6}
+.btn{
+  padding:8px 14px;margin:4px;border-radius:10px;
+  border:1px solid #333;background:transparent;color:#fff;cursor:pointer;
+}
+.big{padding:14px 22px;font-size:18px;font-weight:700}
+.board{
+  display:grid;gap:8px;margin:10px 0;
+}
+.tile{
+  height:70px;background:#1f2937;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;font-weight:700;cursor:pointer;
+}
+.tile.empty{background:transparent;border:1px dashed #333}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<div id="home">
+  <div class="name">DEVJI PRAJAPATI</div>
+  <div class="devby">Developed by Devji Prajapati</div><br>
+  <button class="btn big" onclick="showLevels()">▶ Play</button>
+</div>
+
+<div id="levels" class="hidden">
+  <h3>Select Level</h3>
+  <button class="btn" onclick="startGame(3)">Level 1 (3×3)</button><br>
+  <button class="btn" onclick="startGame(4)">Level 2 (4×4)</button><br><br>
+  <button class="btn" onclick="goHome()">Home</button>
+</div>
+
+<div id="game" class="hidden">
+  <div>Moves: <span id="moves">0</span> | Time: <span id="time">00:00</span></div>
+  <div id="board" class="board"></div>
+  <button class="btn" onclick="shuffle()">Shuffle</button>
+  <button class="btn" onclick="autoSolve()">Auto Solve</button>
+  <button class="btn" onclick="goLevels()">Back</button>
+
+  <div id="win" class="hidden">
+    <h3>🎉 You Win!</h3>
+    <button class="btn" onclick="goLevels()">Next</button>
+    <button class="btn" onclick="goHome()">Home</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+let audioCtx;
+function clickSound(){
+  audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.frequency.value=600; g.gain.value=0.05;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime+0.05);
+}
+function winSound(){
+  audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.frequency.value=1000; g.gain.value=0.08;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime+0.3);
+}
+
+const home=document.getElementById("home");
+const levels=document.getElementById("levels");
+const game=document.getElementById("game");
+const board=document.getElementById("board");
+const winBox=document.getElementById("win");
+const movesEl=document.getElementById("moves");
+const timeEl=document.getElementById("time");
+
+let COLS=3,tiles=[],solved=[],moves=0,timer,start;
+
+function showLevels(){
+  clickSound();
+  home.classList.add("hidden");
+  levels.classList.remove("hidden");
+}
+function goHome(){
+  clickSound();
+  levels.classList.add("hidden");
+  game.classList.add("hidden");
+  home.classList.remove("hidden");
+}
+function goLevels(){
+  clickSound();
+  game.classList.add("hidden");
+  levels.classList.remove("hidden");
+}
+
+function startGame(size){
+  clickSound();
+  COLS=size;
+  solved=[...Array(size*size-1).keys()].map(i=>i+1);
+  solved.push("");
+  board.style.gridTemplateColumns=`repeat(${COLS},1fr)`;
+  levels.classList.add("hidden");
+  game.classList.remove("hidden");
+  shuffle();
+  startTimer();
+}
+
+function shuffle(){
+  do{ tiles=[...solved].sort(()=>Math.random()-0.5); }
+  while(JSON.stringify(tiles)==JSON.stringify(solved));
+  moves=0; draw();
+}
+
+function draw(){
+  board.innerHTML="";
+  tiles.forEach((v,i)=>{
+    const d=document.createElement("div");
+    d.className="tile"+(v===""?" empty":"");
+    d.textContent=v;
+    d.onclick=()=>{ if(v!==""){ clickSound(); move(i);} };
+    board.appendChild(d);
+  });
+  movesEl.textContent=moves;
+}
+
+function move(i){
+  const e=tiles.indexOf("");
+  const r=Math.floor(i/COLS),er=Math.floor(e/COLS);
+  if((r===er&&Math.abs(i-e)===1)||Math.abs(i-e)===COLS){
+    [tiles[i],tiles[e]]=[tiles[e],tiles[i]];
+    moves++; draw();
+    if(JSON.stringify(tiles)==JSON.stringify(solved)) win();
+  }
+}
+
+function autoSolve(){
+  clickSound();
+  tiles=[...solved];
+  draw(); win();
+}
+
+function win(){
+  clearInterval(timer);
+  winSound();
+  winBox.classList.remove("hidden");
+}
+
+function startTimer(){
+  start=Date.now();
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    const t=Math.floor((Date.now()-start)/1000);
+    timeEl.textContent=`${String(t/60|0).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`;
+  },500);
+}
+</script>
+</body>
+</html>
